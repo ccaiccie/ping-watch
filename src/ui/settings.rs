@@ -33,7 +33,7 @@ const ISSUES_URL: &str = "https://github.com/iRingil/ping-watch/issues/new/choos
 /// Where vulnerabilities are reported privately.
 const VULNERABILITY_URL: &str = "https://github.com/iRingil/ping-watch/security/advisories/new";
 /// The license's text.
-const LICENSE_URL: &str = "https://polyformproject.org/licenses/noncommercial/1.0.0/";
+const LICENSE_URL: &str = "https://polyformproject.org/licenses/noncommercial/1.0.0";
 /// Width of the label column of the choice lists.
 const LABEL_WIDTH: f32 = 110.0;
 /// Most columns of the language list.
