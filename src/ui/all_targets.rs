@@ -295,9 +295,15 @@ impl AllTargets {
         let mut toggle = None;
         let mut header_widths = Vec::new();
         let language = ui.language();
+        // The rows scroll within the pane however low the splitter makes it (egui's default keeps 200 pt), above
+        // the line under the table, which stays in view.
+        let footer = ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
+        let rows_height = (ui.available_height() - ROW_HEIGHT - ui.spacing().item_spacing.y - footer).max(0.0);
         let builder = TableBuilder::new(ui)
             .striped(true)
             .sense(Sense::CLICK)
+            .min_scrolled_height(0.0)
+            .max_scroll_height(rows_height)
             .cell_layout(Layout::left_to_right(Align::Center));
         self.columns
             .columns(builder, defaults, row_width, LATENCY_MIN_WIDTH)

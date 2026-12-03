@@ -230,6 +230,9 @@ fn style_with(style: &mut egui::Style, palette: &Palette) {
     style.spacing.button_padding = egui::vec2(10.0, 4.0);
     style.spacing.interact_size.y = 26.0;
     style.spacing.menu_margin = Margin::same(6);
+    // Scroll bars stay in view whenever there is more to scroll to; egui's floating ones are invisible until the
+    // pointer comes near, so a long table looked as if it could not scroll.
+    style.spacing.scroll = egui::style::ScrollStyle::solid();
 
     let visuals = &mut style.visuals;
     visuals.override_text_color = Some(palette.ink);

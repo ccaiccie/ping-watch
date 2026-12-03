@@ -156,6 +156,8 @@ pub fn show(
         let builder = TableBuilder::new(ui)
             .striped(true)
             .sense(Sense::CLICK)
+            // The rows scroll within the pane however low the splitter makes it (egui's default keeps 200 pt).
+            .min_scrolled_height(0.0)
             .cell_layout(Layout::left_to_right(Align::Center));
         let mut header_widths = Vec::new();
         columns
