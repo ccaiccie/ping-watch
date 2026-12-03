@@ -1,6 +1,7 @@
 //! Icon in the notification area (system tray): a left click brings the window back, the right-click menu shows it
 //! or exits. Always shown for now; settings come later.
 
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
 
 use eframe::egui;
@@ -90,13 +91,13 @@ impl Tray {
         }));
         let (show_id, exit_id): (MenuId, MenuId) = (show.id().clone(), exit.id().clone());
         let menu_ctx = ctx.clone();
-        MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+        MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
             if event.id == show_id {
                 forward(&sender, &menu_ctx, TrayCommand::Show);
             } else if event.id == exit_id {
                 forward(&sender, &menu_ctx, TrayCommand::Exit);
             }
-        }));
+        })));
         Ok(Self { _icon: tray, show, exit, commands })
     }
 
