@@ -1,5 +1,6 @@
 //! Icon in the notification area (system tray): a left click brings the window back, the right-click menu shows it
-//! or exits. Always shown for now; settings come later.
+//! or exits. Always shown for now; settings come later. The menu is drawn by Windows in the app's theme
+//! ([`Tray::set_dark`]).
 
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
@@ -7,6 +8,8 @@ use std::sync::mpsc::{self, Receiver};
 use eframe::egui;
 use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+use windows::core::{PCSTR, w};
 
 /// Command-line option: start with the window hidden to the tray (how Windows starts Ping Watch at sign-in).
 pub const START_OPTION: &str = "--tray";
@@ -51,6 +54,10 @@ pub struct Tray {
     exit: MenuItem,
     /// Commands from the icon and its menu, sent by the event handlers.
     commands: Receiver<TrayCommand>,
+    /// Switches the menu between dark and light; `None` if this Windows lacks it.
+    menu_theme: Option<MenuTheme>,
+    /// Whether the menu was last made dark; `None` before the first [`Tray::set_dark`].
+    dark: Option<bool>,
 }
 
 impl std::fmt::Debug for Tray {
@@ -98,7 +105,18 @@ impl Tray {
                 forward(&sender, &menu_ctx, TrayCommand::Exit);
             }
         })));
-        Ok(Self { _icon: tray, show, exit, commands })
+        Ok(Self { _icon: tray, show, exit, commands, menu_theme: MenuTheme::load(), dark: None })
+    }
+
+    /// Makes the menu dark or light, as the window is drawn; does nothing if it already is.
+    pub fn set_dark(&mut self, dark: bool) {
+        if self.dark == Some(dark) {
+            return;
+        }
+        self.dark = Some(dark);
+        if let Some(menu_theme) = &self.menu_theme {
+            menu_theme.set(dark);
+        }
     }
 
     /// Relabels the menu (after a language change).
@@ -117,6 +135,58 @@ impl Tray {
 fn forward(sender: &mpsc::Sender<TrayCommand>, ctx: &egui::Context, command: TrayCommand) {
     if sender.send(command).is_ok() {
         ctx.request_repaint();
+    }
+}
+
+/// `SetPreferredAppMode`: the theme of the process's popup menus (`uxtheme.dll` ordinal 135, Windows 10 1903+).
+type SetPreferredAppMode = unsafe extern "system" fn(mode: i32) -> i32;
+/// `FlushMenuThemes`: makes the next menu use the mode just set (`uxtheme.dll` ordinal 136).
+type FlushMenuThemes = unsafe extern "system" fn();
+
+/// `PreferredAppMode::ForceDark`.
+const FORCE_DARK: i32 = 2;
+/// `PreferredAppMode::ForceLight`.
+const FORCE_LIGHT: i32 = 3;
+
+/// The undocumented `uxtheme.dll` functions that theme popup menus; Windows has no public API for that, and every
+/// app with dark native menus (Explorer, Notepad++, Chromium) uses these.
+struct MenuTheme {
+    /// Sets the mode.
+    set_mode: SetPreferredAppMode,
+    /// Applies it.
+    flush: FlushMenuThemes,
+}
+
+impl MenuTheme {
+    /// Finds the functions; `None` if `uxtheme.dll` lacks them (logged).
+    fn load() -> Option<Self> {
+        // SAFETY: loads a system library by name (kept loaded for the life of the process); the ordinals are
+        // passed as `MAKEINTRESOURCEA` values, as `GetProcAddress` expects.
+        let (set_mode, flush) = unsafe {
+            let module = LoadLibraryW(w!("uxtheme.dll")).inspect_err(|error| log::warn!("uxtheme: {error}")).ok()?;
+            (GetProcAddress(module, PCSTR(135 as *const u8)), GetProcAddress(module, PCSTR(136 as *const u8)))
+        };
+        let (Some(set_mode), Some(flush)) = (set_mode, flush) else {
+            log::warn!("uxtheme has no menu theme functions");
+            return None;
+        };
+        // SAFETY: ordinals 135 and 136 of uxtheme.dll are `SetPreferredAppMode(int) -> int` and
+        // `FlushMenuThemes()` since Windows 10 1903 (on 1809 ordinal 135 takes a BOOL: any mode allows dark).
+        unsafe {
+            Some(Self {
+                set_mode: std::mem::transmute::<unsafe extern "system" fn() -> isize, SetPreferredAppMode>(set_mode),
+                flush: std::mem::transmute::<unsafe extern "system" fn() -> isize, FlushMenuThemes>(flush),
+            })
+        }
+    }
+
+    /// Makes the process's popup menus dark or light.
+    fn set(&self, dark: bool) {
+        // SAFETY: the pointers have these signatures (`load`); both only change process-wide theme state.
+        unsafe {
+            (self.set_mode)(if dark { FORCE_DARK } else { FORCE_LIGHT });
+            (self.flush)();
+        }
     }
 }
 

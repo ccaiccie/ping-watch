@@ -1522,6 +1522,10 @@ impl eframe::App for PingWatchApp {
             self.settings.theme.apply(ctx);
             self.applied_theme = Some(self.settings.theme);
         }
+        if let Some(tray) = &mut self.tray {
+            // Auto follows Windows as it changes, so this is checked every time.
+            tray.set_dark(ctx.theme() == egui::Theme::Dark);
+        }
         if self.applied_language != Some(self.settings.language) {
             let language = self.settings.language;
             i18n::set(ctx, language);
