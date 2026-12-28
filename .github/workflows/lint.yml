@@ -15,7 +15,7 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'rustfmt.toml'
-      - '.github/workflows/**'
+      - '.github/workflows/lint.yml'
   pull_request:
     branches: [ "main" ]
     paths:
@@ -24,10 +24,7 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'rustfmt.toml'
-      - '.github/workflows/**'
-  # New advisories appear while the code stays unchanged
-  schedule:
-    - cron: '17 5 * * 1'
+      - '.github/workflows/lint.yml'
 
 jobs:
   lint:
@@ -42,14 +39,6 @@ jobs:
           toolchain: 1.99.1
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      # cargo-audit is not a project dependency, so its version is pinned here.
-      - name: Install cargo-audit
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
-        with:
-          tool: cargo-audit@0.23.0
-      # Audits every crate in Cargo.lock, transitive ones included - Dependabot only proposes updates
-      - name: cargo audit
-        run: cargo audit
       - name: rustfmt
         run: cargo fmt --check
       - name: Clippy

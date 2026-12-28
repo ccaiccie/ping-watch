@@ -29,6 +29,9 @@
     <a href="https://github.com/iRingil/ping-watch/actions/workflows/github-code-scanning/codeql">
         <img src="https://github.com/iRingil/ping-watch/actions/workflows/github-code-scanning/codeql/badge.svg" alt="CodeQL">
     </a>
+    <a href="https://github.com/iRingil/ping-watch/actions/workflows/audit.yml">
+        <img src="https://github.com/iRingil/ping-watch/actions/workflows/audit.yml/badge.svg" alt="Audit">
+    </a>
     <a href="https://github.com/iRingil/ping-watch/actions/workflows/lint.yml">
         <img src="https://github.com/iRingil/ping-watch/actions/workflows/lint.yml/badge.svg" alt="Lint">
     </a>
